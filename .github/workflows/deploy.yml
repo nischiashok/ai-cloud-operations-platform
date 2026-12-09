@@ -67,3 +67,53 @@ jobs:
           docker push "$IMAGE_URI:v1"
 
           echo "Docker images pushed successfully"
+      
+      - name: Deploy to GCP VM through IAP
+        run: |
+          gcloud compute ssh "$VM_NAME" \
+            --project="$PROJECT_ID" \
+            --zone="$VM_ZONE" \
+            --tunnel-through-iap \
+            --quiet \
+            --command='
+              set -e
+
+              APP_DIR="/home/nishchi/ai-cloud-operations-platform"
+
+              echo "Authenticating Docker on VM"
+
+              gcloud auth print-access-token | sudo docker login \
+                -u oauth2accesstoken \
+                --password-stdin \
+                https://asia-south1-docker.pkg.dev
+
+              echo "Pulling latest FastAPI image"
+
+              sudo docker compose \
+                --project-directory "$APP_DIR" \
+                -f "$APP_DIR/docker-compose.yml" \
+                pull fastapi
+
+              echo "Restarting FastAPI container"
+
+              sudo docker compose \
+                --project-directory "$APP_DIR" \
+                -f "$APP_DIR/docker-compose.yml" \
+                up -d --no-deps fastapi
+
+              echo "Checking FastAPI health"
+
+              for i in $(seq 1 12); do
+                if curl -fsS http://localhost:8000/health; then
+                  echo "FastAPI deployment successful"
+                  exit 0
+                fi
+                sleep 5
+              done
+
+              echo "FastAPI health check failed"
+              sudo docker logs fastapi --tail 50
+              exit 1
+            '
+
+     
