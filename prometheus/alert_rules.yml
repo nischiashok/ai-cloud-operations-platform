@@ -1,0 +1,11 @@
+groups:
+  - name: application_alerts
+    rules:
+      - alert: FastAPIDown
+        expr: up{job="fastapi"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FastAPI application is down"
+          description: "Prometheus is unable to reach the FastAPI application."
