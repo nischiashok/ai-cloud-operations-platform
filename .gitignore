@@ -1,3 +1,4 @@
+
 # Environment and secrets
 .env
 .env.*
@@ -8,6 +9,7 @@
 credentials.json
 application_default_credentials.json
 alertmanager/smtp_password.txt
+gha-creds-*.json
 
 # Python
 venv/
