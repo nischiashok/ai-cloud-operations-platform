@@ -573,18 +573,8 @@ Through this project, I gained practical experience in:
 - Cloud deployment troubleshooting.
 - Application and secret security.
 
-## 20. Future Improvements
 
-- Add infrastructure and VM-level monitoring.
-- Add more detailed application performance metrics.
-- Improve dashboard visualizations.
-- Add deployment rollback automation.
-- Add CI security and dependency scanning.
-- Improve centralized log analysis.
-- Add infrastructure drift detection.
-- Expand automated integration testing.
-
-## 21. Project Summary
+## 20. Project Summary
 
 This project demonstrates an end-to-end cloud operations workflow using Google Cloud Platform.
 
