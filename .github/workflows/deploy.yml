@@ -1,5 +1,4 @@
 
-
 name: Cloud Operations Platform CI/CD
 
 on:
@@ -130,11 +129,34 @@ jobs:
               APP_DIR='/home/nishchi/ai-cloud-operations-platform'
               IMAGE_TAG='${GITHUB_SHA}'
 
-              echo 'Checking application files and secrets'
+              echo 'Checking SSH identity'
+              whoami
+              echo \"HOME=\$HOME\"
 
-              test -d \"\$APP_DIR\"
-              test -f \"\$APP_DIR/.env\"
-              test -f \"\$APP_DIR/alertmanager/smtp_password.txt\"
+              echo 'Checking application directory'
+              ls -ld \"\$APP_DIR\"
+              test -d \"\$APP_DIR\" && echo 'APP_DIR: PASS' || { echo 'APP_DIR: FAIL'; exit 1; }
+
+              echo 'Checking environment file'
+              test -f \"\$APP_DIR/.env\" && echo '.env: PASS' || { echo '.env: FAIL'; exit 1; }
+
+              echo 'Checking Alertmanager secret file'
+              test -f \"\$APP_DIR/alertmanager/smtp_password.txt\" && echo 'SMTP file: PASS' || { echo 'SMTP file: FAIL'; exit 1; }
+
+              echo 'Checking application directory access'
+              test -x \"\$APP_DIR\" && echo 'Directory access: PASS' || { echo 'Directory access: FAIL'; exit 1; }
+
+              echo 'Checking transferred configuration files'
+              for file in \
+                /tmp/docker-compose.yml \
+                /tmp/prometheus.yml \
+                /tmp/alert_rules.yml \
+                /tmp/alertmanager.yml \
+                /tmp/grafana-datasource.yml
+              do
+                test -f \"\$file\" || { echo \"Missing transferred file: \$file\"; exit 1; }
+                echo \"FOUND: \$file\"
+              done
 
               echo 'Creating application configuration directories'
 
@@ -142,6 +164,7 @@ jobs:
                 \"\$APP_DIR/prometheus\" \
                 \"\$APP_DIR/alertmanager\" \
                 \"\$APP_DIR/grafana/provisioning/datasources\"
+
               echo 'Installing Docker Compose configuration'
 
               sudo install -o nishchi -g nishchi -m 644 \
@@ -222,7 +245,7 @@ jobs:
 
               echo 'Checking running containers'
 
-              sudo env IMAGE_TAG="\$IMAGE_TAG" docker compose \
+              sudo env IMAGE_TAG=\"\$IMAGE_TAG\" docker compose \
                 --project-directory \"\$APP_DIR\" \
                 -f \"\$APP_DIR/docker-compose.yml\" \
                 ps
