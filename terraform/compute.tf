@@ -5,6 +5,11 @@ resource "google_compute_instance" "main_vm" {
 
   tags = ["ai-cloud-vm"]
 
+  service_account {
+    email  = google_service_account.vm_service_account.email
+    scopes = ["cloud-platform"]
+  }
+
   boot_disk {
     initialize_params {
       image = "debian-cloud/debian-12"

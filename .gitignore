@@ -1,4 +1,3 @@
-
 # Environment and secrets
 .env
 .env.*
@@ -10,6 +9,7 @@ credentials.json
 application_default_credentials.json
 alertmanager/smtp_password.txt
 gha-creds-*.json
+password
 
 # Python
 venv/
@@ -37,3 +37,12 @@ override.tf.json
 # System and editor
 .DS_Store
 .vscode/
+
+# Terraform state backup
+terraform/terraform-state-backup.json
+
+# Terraform plan files
+terraform/*.tfplan
+
+# Terraform plan file
+terraform/tfplan

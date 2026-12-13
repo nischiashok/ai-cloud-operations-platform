@@ -1,5 +1,6 @@
 
-name: AI Cloud Operations Platform CI/CD
+
+name: Cloud Operations Platform CI/CD
 
 on:
   push:
@@ -32,14 +33,14 @@ jobs:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
-          project_id: project-0435e4df-b58a-4510-a66
+          project_id: ${{ env.PROJECT_ID }}
           workload_identity_provider: projects/40486277875/locations/global/workloadIdentityPools/github-pool/providers/github-provider
           service_account: github-actions-deployer@project-0435e4df-b58a-4510-a66.iam.gserviceaccount.com
 
       - name: Set up Google Cloud CLI
         uses: google-github-actions/setup-gcloud@v3
         with:
-          project_id: project-0435e4df-b58a-4510-a66
+          project_id: ${{ env.PROJECT_ID }}
 
       - name: Verify Google Cloud authentication
         run: |
@@ -48,26 +49,58 @@ jobs:
 
       - name: Configure Docker authentication
         run: |
-          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+          gcloud auth configure-docker \
+            ${REGION}-docker.pkg.dev --quiet
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      
       - name: Build and push Docker image
         run: |
           IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${GAR_REPOSITORY}/${IMAGE_NAME}"
 
           docker build \
             -t "$IMAGE_URI:${GITHUB_SHA}" \
-            -t "$IMAGE_URI:v1" \
             .
 
           docker push "$IMAGE_URI:${GITHUB_SHA}"
-          docker push "$IMAGE_URI:v1"
 
-          echo "Docker images pushed successfully"
-      
+          echo "Image pushed: $IMAGE_URI:${GITHUB_SHA}"
+
+      - name: Copy deployment configuration to VM
+        run: |
+          gcloud compute scp docker-compose.yml \
+            "${VM_NAME}:/tmp/docker-compose.yml" \
+            --project="$PROJECT_ID" \
+            --zone="$VM_ZONE" \
+            --tunnel-through-iap \
+            --quiet
+
+          gcloud compute scp prometheus/prometheus.yml \
+            "${VM_NAME}:/tmp/prometheus.yml" \
+            --project="$PROJECT_ID" \
+            --zone="$VM_ZONE" \
+            --tunnel-through-iap \
+            --quiet
+
+          gcloud compute scp prometheus/alert_rules.yml \
+            "${VM_NAME}:/tmp/alert_rules.yml" \
+            --project="$PROJECT_ID" \
+            --zone="$VM_ZONE" \
+            --tunnel-through-iap \
+            --quiet
+
+          gcloud compute scp alertmanager/alertmanager.yml \
+            "${VM_NAME}:/tmp/alertmanager.yml" \
+            --project="$PROJECT_ID" \
+            --zone="$VM_ZONE" \
+            --tunnel-through-iap \
+            --quiet
+
+          gcloud compute scp grafana/provisioning/datasources/prometheus.yml \
+            "${VM_NAME}:/tmp/grafana-datasource.yml" \
+            --project="$PROJECT_ID" \
+            --zone="$VM_ZONE" \
+            --tunnel-through-iap \
+            --quiet
+
       - name: Deploy to GCP VM through IAP
         run: |
           gcloud compute ssh "$VM_NAME" \
@@ -75,45 +108,105 @@ jobs:
             --zone="$VM_ZONE" \
             --tunnel-through-iap \
             --quiet \
-            --command='
-              set -e
+            --command="set -e
 
-              APP_DIR="/home/nishchi/ai-cloud-operations-platform"
+              APP_DIR='/home/nishchi/ai-cloud-operations-platform'
+              IMAGE_TAG='${GITHUB_SHA}'
 
-              echo "Authenticating Docker on VM"
+              echo 'Checking application files and secrets'
+
+              test -d \"\$APP_DIR\"
+              test -f \"\$APP_DIR/.env\"
+              test -f \"\$APP_DIR/alertmanager/smtp_password.txt\"
+
+              echo 'Creating application configuration directories'
+
+              sudo install -d -o nishchi -g nishchi \
+                \"\$APP_DIR/prometheus\" \
+                \"\$APP_DIR/alertmanager\" \
+                \"\$APP_DIR/grafana/provisioning/datasources\"
+              echo 'Installing Docker Compose configuration'
+
+              sudo install -o nishchi -g nishchi -m 644 \
+                /tmp/docker-compose.yml \
+                \"\$APP_DIR/docker-compose.yml\"
+
+              echo 'Installing Prometheus configuration'
+
+              sudo install -o nishchi -g nishchi -m 644 \
+                /tmp/prometheus.yml \
+                \"\$APP_DIR/prometheus/prometheus.yml\"
+
+              sudo install -o nishchi -g nishchi -m 644 \
+                /tmp/alert_rules.yml \
+                \"\$APP_DIR/prometheus/alert_rules.yml\"
+
+              echo 'Installing Alertmanager configuration'
+
+              sudo install -o nishchi -g nishchi -m 644 \
+                /tmp/alertmanager.yml \
+                \"\$APP_DIR/alertmanager/alertmanager.yml\"
+
+              echo 'Installing Grafana datasource configuration'
+
+              sudo install -o nishchi -g nishchi -m 644 \
+                /tmp/grafana-datasource.yml \
+                \"\$APP_DIR/grafana/provisioning/datasources/prometheus.yml\"
+
+              echo 'Validating Compose configuration'
+
+              sudo env IMAGE_TAG=\"\$IMAGE_TAG\" docker compose \
+                --project-directory \"\$APP_DIR\" \
+                -f \"\$APP_DIR/docker-compose.yml\" \
+                config --quiet
+
+              echo 'Authenticating Docker with Artifact Registry'
 
               gcloud auth print-access-token | sudo docker login \
                 -u oauth2accesstoken \
                 --password-stdin \
                 https://asia-south1-docker.pkg.dev
 
-              echo "Pulling latest FastAPI image"
+              echo 'Pulling the application image'
 
-              sudo docker compose \
-                --project-directory "$APP_DIR" \
-                -f "$APP_DIR/docker-compose.yml" \
+              sudo env IMAGE_TAG=\"\$IMAGE_TAG\" docker compose \
+                --project-directory \"\$APP_DIR\" \
+                -f \"\$APP_DIR/docker-compose.yml\" \
                 pull fastapi
 
-              echo "Restarting FastAPI container"
+              echo 'Starting all four services'
 
-              sudo docker compose \
-                --project-directory "$APP_DIR" \
-                -f "$APP_DIR/docker-compose.yml" \
-                up -d --no-deps fastapi
+              sudo env IMAGE_TAG=\"\$IMAGE_TAG\" docker compose \
+                --project-directory \"\$APP_DIR\" \
+                -f \"\$APP_DIR/docker-compose.yml\" \
+                up -d
 
-              echo "Checking FastAPI health"
+              echo 'Checking FastAPI health'
 
-              for i in $(seq 1 12); do
+              for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
                 if curl -fsS http://localhost:8000/health; then
-                  echo "FastAPI deployment successful"
-                  exit 0
+                  echo 'FastAPI deployment successful'
+                  break
                 fi
+
+                if [ \"\$i\" -eq 12 ]; then
+                  echo 'FastAPI health check failed'
+
+                  sudo env IMAGE_TAG=\"\$IMAGE_TAG\" docker compose \
+                    --project-directory \"\$APP_DIR\" \
+                    -f \"\$APP_DIR/docker-compose.yml\" \
+                    logs --tail=50
+
+                  exit 1
+                fi
+
                 sleep 5
               done
 
-              echo "FastAPI health check failed"
-              sudo docker logs fastapi --tail 50
-              exit 1
-            '
+              echo 'Checking running containers'
 
-     
+              sudo env IMAGE_TAG="\$IMAGE_TAG" docker compose \
+                --project-directory \"\$APP_DIR\" \
+                -f \"\$APP_DIR/docker-compose.yml\" \
+                ps
+            "
