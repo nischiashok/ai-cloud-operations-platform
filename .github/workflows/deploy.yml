@@ -144,8 +144,7 @@ jobs:
               sudo -u nishchi test -f \"\$APP_DIR/alertmanager/smtp_password.txt\" && echo 'SMTP file: PASS' || { echo 'SMTP file: FAIL'; exit 1; }
 
               echo 'Checking application directory access'
-              test -x \"\$APP_DIR\" && echo 'Directory access: PASS' || { echo 'Directory access: FAIL'; exit 1; }
-
+              sudo -u nishchi test -x \"\$APP_DIR\" && echo 'Directory access: PASS' || { echo 'Directory access: FAIL'; exit 1; }
               echo 'Checking transferred configuration files'
               for file in \
                 /tmp/docker-compose.yml \
