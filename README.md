@@ -1,342 +1,342 @@
-# 🚀 GCP Cloud Infrastructure Monitoring and Automated Recovery Platform
+# GCP Cloud Operations Platform
 
-A production-style cloud operations platform built on **Google Cloud Platform (GCP)** demonstrating infrastructure management, containerized application deployment, CI/CD automation, monitoring, alerting, and container recovery.
+A cloud infrastructure and monitoring platform built on Google Cloud Platform (GCP). This project demonstrates Infrastructure as Code, containerized application deployment, monitoring, alerting, and CI/CD automation.
 
-This project simulates how Cloud and DevOps Engineers manage modern applications in a cloud environment using Infrastructure as Code, container orchestration, observability tools, and automated deployment pipelines.
+## 1. Project Overview
 
----
+The platform runs a containerized FastAPI application on a GCP Compute Engine VM.
 
-## 📌 Project Overview
+It integrates:
 
-The platform deploys a containerized FastAPI application on a Google Cloud Compute Engine VM and integrates:
+- Terraform for GCP infrastructure provisioning
+- Docker and Docker Compose for containerization
+- GitHub Actions for CI/CD automation
+- Workload Identity Federation for secure GitHub authentication
+- Artifact Registry for Docker image storage
+- Prometheus for application metrics collection
+- Grafana for monitoring dashboards
+- Alertmanager for alert routing and Gmail notifications
 
-- Automated CI/CD with GitHub Actions
-- Secure authentication using Workload Identity Federation
-- Container image management with Artifact Registry
-- Application monitoring using Prometheus
-- Dashboard visualization with Grafana
-- Alert routing through Alertmanager
-- Automatic container recovery using Docker restart policies
-
----
-
-## 🎯 Real-World Problem
-
-Organizations running applications in the cloud need to:
-
-✅ Provision and manage infrastructure
-
-✅ Deploy application updates safely
-
-✅ Monitor health and performance
-
-✅ Collect operational metrics
-
-✅ Detect failures quickly
-
-✅ Generate and route alerts
-
-✅ Recover services automatically
-
-This project demonstrates these cloud operations through a working deployment on Google Cloud Platform.
-
----
-
-# 🏗️ Architecture
+## 2. Architecture
 
 ```text
 Developer
-    │
-    ▼
+    |
+    v
 GitHub Repository
-    │
-    ▼
-GitHub Actions CI/CD
-    │
-    ├── Workload Identity Federation
-    │
-    ▼
+    |
+    v
+GitHub Actions
+    |
+    v
+Workload Identity Federation
+    |
+    v
 Docker Image Build
-    │
-    ▼
+    |
+    v
 Artifact Registry
-    │
-    ▼
+    |
+    v
 GCP Compute Engine VM
-    │
-    ▼
+    |
+    v
 Docker Compose
- ┌───────────────┬───────────────┬───────────────┬───────────────┐
- │   FastAPI     │ Prometheus    │ Grafana       │ Alertmanager  │
- └───────────────┴───────────────┴───────────────┴───────────────┘
+    |
+    +----------+-------------+-------------+
+    |          |             |             |
+  FastAPI   Prometheus    Grafana     Alertmanager
+    |          |             |             |
+    +----------+-------------+-------------+
+               |
+        Metrics and Alerts
+               |
+          Gmail SMTP
 ```
 
----
+## 3. GCP Infrastructure
 
-## 🔄 Deployment Workflow
+Terraform provisions the following resources:
 
-1. Developer pushes code to GitHub
-2. GitHub Actions pipeline starts automatically
-3. GitHub authenticates to GCP using Workload Identity Federation
-4. Docker image is built
-5. Image is pushed to Artifact Registry
-6. Pipeline connects securely to VM through IAP
-7. VM pulls the latest image
-8. Docker Compose updates services
-9. Health check verifies deployment
-10. Prometheus monitors application metrics
-11. Grafana visualizes system performance
-12. Alertmanager handles alert routing
+| Resource | Purpose |
+|---|---|
+| Compute Engine | Hosts the application and monitoring services |
+| VPC Network | Provides private cloud networking |
+| Subnet | Provides the VM network range |
+| Firewall Rules | Controls network access |
+| Service Accounts | Provides application and deployment identities |
+| Artifact Registry | Stores Docker images |
+| Workload Identity Pool | Establishes GitHub identity federation |
+| Workload Identity Provider | Validates GitHub OIDC tokens |
+| Custom IAM Role | Grants required VM SSH permissions |
+| IAP IAM Binding | Allows secure SSH tunneling |
 
----
+### Infrastructure Configuration
 
-# ☁️ GCP Infrastructure
+- Region: asia-south1
+- Zone: asia-south1-a
+- VM: ai-cloud-vm
+- Machine type: e2-small
+- Operating system: Debian 12
+- VPC: ai-cloud-vpc
+- Subnet: ai-cloud-subnet
+- Subnet CIDR: 10.10.0.0/24
+- Artifact Registry: ai-cloud-images
 
-### Google Cloud Components
+Terraform configuration and validation have been completed. The latest Terraform plan reported no infrastructure changes.
 
-- Compute Engine VM
-- VPC Network
-- Firewall Rules
-- Artifact Registry
-- Service Accounts
-- Workload Identity Federation
-- Identity-Aware Proxy (IAP)
-
-The Compute Engine VM hosts all application and monitoring containers.
-
----
-
-# 🛠️ Technology Stack
+## 4. Technology Stack
 
 | Category | Technology |
-|-----------|------------|
+|---|---|
 | Cloud | Google Cloud Platform |
+| Infrastructure as Code | Terraform |
 | Compute | Compute Engine |
-| Networking | VPC, Firewall Rules |
+| Networking | VPC, Subnets, Firewall Rules |
+| Operating System | Debian 12 |
 | Backend | Python, FastAPI |
 | Containerization | Docker |
-| Container Management | Docker Compose |
+| Container Orchestration | Docker Compose |
 | Monitoring | Prometheus |
 | Visualization | Grafana |
 | Alerting | Alertmanager |
 | CI/CD | GitHub Actions |
-| Security | Workload Identity Federation, IAP |
 | Image Registry | Artifact Registry |
-| IaC | Terraform |
-| OS | Ubuntu Linux |
+| Authentication | Workload Identity Federation |
+| Secure VM Access | IAP SSH |
 
----
+## 5. FastAPI Application
 
-# 📦 Application Features
+FastAPI provides the application endpoints and exposes metrics for Prometheus.
 
-### Available Endpoints
+### Endpoints
 
-| Endpoint | Description |
-|-----------|------------|
-| `/` | Home Endpoint |
-| `/health` | Health Check |
-| `/metrics` | Prometheus Metrics |
-| `/test-error` | Error Testing |
-| `/docs` | Swagger Documentation |
+| Endpoint | Purpose |
+|---|---|
+| `/` | Application information |
+| `/health` | Application health check |
+| `/metrics` | Prometheus metrics endpoint |
+| `/docs` | FastAPI Swagger documentation |
 
 ### Implemented Features
 
 - Environment variable configuration
 - Application logging
-- Health monitoring
-- Error handling
-- Request count metrics
-- Prometheus integration
+- Health endpoint
+- Prometheus metrics integration
+- Request monitoring
 
----
+## 6. Docker and Docker Compose
 
-# 🐳 Containerized Services
+The application is packaged into a Docker image using a Dockerfile.
 
-Docker Compose manages four services:
+Docker Compose manages four containers:
 
-### 1. FastAPI
-Main application service
+| Container | Purpose |
+|---|---|
+| FastAPI | Runs the application |
+| Prometheus | Collects application metrics |
+| Grafana | Displays monitoring dashboards |
+| Alertmanager | Handles alert notifications |
 
-### 2. Prometheus
-Metrics collection and alert evaluation
+### Container Configuration
 
-### 3. Grafana
-Monitoring dashboards and visualization
-
-### 4. Alertmanager
-Alert routing and notification management
-
-### Container Features
-
-- Dockerfile-based builds
+- Docker image builds
 - Container networking
 - Restart policies
-- Persistent logging
-- Multi-service orchestration
+- Health checks
+- Persistent Grafana storage
+- Environment variable configuration
+- Non-root FastAPI application user
 
----
+## 7. Prometheus Monitoring
 
-# ⚙️ CI/CD Pipeline
+Prometheus collects metrics from the FastAPI application.
 
-GitHub Actions automates deployments using:
+Configuration includes:
 
-- Workload Identity Federation
-- Artifact Registry
-- IAP Tunnel Access
-- Docker Build & Push
-- Automated Health Verification
-
-### Deployment Flow
-
-```text
-GitHub Push
-      │
-      ▼
-GitHub Actions
-      │
-      ▼
-Build Docker Image
-      │
-      ▼
-Push to Artifact Registry
-      │
-      ▼
-Connect to VM through IAP
-      │
-      ▼
-Pull Latest Image
-      │
-      ▼
-Docker Compose Deployment
-      │
-      ▼
-Health Check Validation
-```
-
----
-
-# 📊 Monitoring & Alerting
-
-## Prometheus
-
-Configured for:
-
-- Application scraping
-- Metrics collection
+- Scrape interval of 15 seconds
+- FastAPI metrics endpoint
+- Application health monitoring
 - Alert rule evaluation
-- Health monitoring
+- Alertmanager integration
 
-## Grafana
+The FastAPI application exposes its metrics through `/metrics`.
 
-Provides dashboards for:
+## 8. Grafana Dashboards
 
-- Application performance
+Grafana connects to Prometheus as its data source.
+
+It provides visibility into:
+
+- Application health
 - Request metrics
-- Service health
-- Operational visibility
+- Python process metrics
+- Service monitoring
 
-## Alertmanager
+Grafana uses persistent Docker volume storage.
 
-Handles:
+## 9. Alertmanager and Notifications
+
+Alertmanager receives alerts from Prometheus.
+
+The configuration includes:
 
 - Alert routing
 - Alert grouping
-- Notification configuration
+- Gmail SMTP notification settings
+- Resolved alert notifications
 
-## Container Recovery
+SMTP credentials are stored in a separate password file on the VM. The secret file is mounted into the Alertmanager container as read-only.
 
-Docker restart policies provide basic automated container recovery when failures occur.
+The application and monitoring configuration do not contain the Gmail password.
 
----
+## 10. Terraform Infrastructure as Code
 
-# ✅ Project Verification
+Terraform manages the GCP infrastructure.
 
-The deployment was successfully validated through:
+### Terraform Concepts Implemented
 
-- FastAPI endpoint testing
-- Health endpoint verification
-- Docker container status checks
-- Successful GitHub Actions workflow execution
-- Artifact Registry image deployment
-- Docker Compose validation
-
----
-
-# 🔐 Security Implementation
-
-Security controls implemented:
-
+- Google Cloud provider
+- Resources
+- Variables
+- Outputs
+- IAM permissions
+- Service accounts
 - Workload Identity Federation
-- Identity-Aware Proxy (IAP)
-- Service Account Permissions
-- GitHub Secrets Management
-- `.gitignore` for sensitive files
-
----
-
-# 📸 Screenshots
-
-| Screenshot | Description |
-|------------|-------------|
-| 01 | Compute Engine VM |
-| 02 | VPC & Firewall Rules |
-| 03 | Artifact Registry |
-| 04 | Grafana Dashboard |
-| 05 | Prometheus Targets |
-| 06 | FastAPI Swagger UI |
-| 07 | Docker Containers |
-| 08 | GitHub Actions Workflow |
-| 09 | Workload Identity Federation |
-| 10 | Deployment Verification |
-| 11 | Terraform Configuration |
-| 12 | Architecture Diagram |
-
----
-
-# 🌱 Learning Outcomes
-
-Through this project I gained hands-on experience with:
-
-- Google Cloud Platform (GCP)
-- Compute Engine
-- Cloud Networking
-- Linux Administration
-- Docker & Docker Compose
-- FastAPI Development
-- GitHub Actions CI/CD
-- Workload Identity Federation
-- Identity-Aware Proxy
 - Artifact Registry
-- Prometheus Monitoring
-- Grafana Dashboards
-- Alertmanager
-- Cloud Application Deployment
+- Compute Engine
+- VPC and subnet
+- Firewall configuration
+- Terraform state management
 
----
+### Validation Performed
 
-# 🔮 Future Enhancements
+- `terraform fmt -check -recursive`
+- `terraform validate`
+- `terraform plan`
 
-- Complete Terraform provisioning
-- Infrastructure automation through IaC
-- Advanced alert notification channels
-- Log aggregation and centralized logging
-- SSL/TLS configuration
-- Monitoring verification expansion
-- Multi-environment deployments
-- Automated rollback strategy
+The latest plan reported:
 
----
+`No changes. Your infrastructure matches the configuration.`
 
-# 📂 Repository
+## 11. GitHub Actions CI/CD
 
-**GitHub Repository**
+The project includes a GitHub Actions deployment workflow.
 
-🔗 https://github.com/nischiashok/ai-cloud-operations-platform
+### Intended Pipeline
 
----
+1. Developer pushes changes to the main branch.
+2. GitHub Actions starts.
+3. GitHub authenticates to GCP using Workload Identity Federation.
+4. Docker builds the FastAPI image.
+5. The image is pushed to Artifact Registry.
+6. GitHub Actions connects to the VM through IAP.
+7. Deployment configuration files are transferred to the VM.
+8. Docker pulls the new application image.
+9. Docker Compose starts or updates all four services.
+10. FastAPI health verification runs.
 
-### 👩‍💻 Author
+### Security
 
-**Nishchitha**
+- No service account key file is stored in GitHub.
+- GitHub authenticates using OIDC and Workload Identity Federation.
+- Repository and branch restrictions are configured.
+- VM access uses IAP tunneling.
 
-Cloud | DevOps | Infrastructure Automation | CI/CD | Observability | GCP
+The workflow configuration has been prepared and locally validated. The first complete GitHub Actions deployment is pending.
+
+## 12. Security Implementation
+
+Security measures include:
+
+- Workload Identity Federation
+- Dedicated GitHub Actions service account
+- Dedicated VM service account
+- IAM permissions
+- IAP SSH access
+- Restricted SSH firewall access
+- Protected environment variables
+- SMTP password stored separately
+- `.gitignore` for sensitive files
+- `.dockerignore` to exclude secrets from Docker build context
+- Non-root FastAPI container user
+
+## 13. Deployment Verification
+
+The following implementation checks have been completed:
+
+| Component | Verification |
+|---|---|
+| Terraform | Validation successful |
+| Terraform plan | No changes |
+| Dockerfile | Image build successful |
+| FastAPI image | Built successfully |
+| Artifact Registry | Image push successful |
+| Artifact Registry | Image listing verified |
+| VM authentication | Successful |
+| VM Docker authentication | Successful |
+| VM image pull | Successful |
+| Docker Compose | Configuration validation successful |
+| GitHub Actions YAML | Syntax validation successful |
+
+The complete automated GitHub Actions deployment is still pending.
+
+## 14. Screenshots
+
+Project screenshots are available in the `screenshots/` directory.
+
+They include:
+
+- Compute Engine VM
+- VPC configuration
+- Firewall configuration
+- Artifact Registry
+- Grafana dashboard
+- Prometheus targets
+- FastAPI Swagger UI
+- Docker containers
+- Workload Identity Federation
+- Deployment verification
+- Terraform configuration
+- Architecture diagram
+
+## 15. Learning Outcomes
+
+This project provides hands-on experience with:
+
+- GCP infrastructure provisioning
+- Terraform and Infrastructure as Code
+- Linux administration
+- VPC and firewall configuration
+- IAM and service accounts
+- Docker and Docker Compose
+- FastAPI application deployment
+- Prometheus monitoring
+- Grafana dashboards
+- Alertmanager notifications
+- Artifact Registry
+- GitHub Actions
+- Workload Identity Federation
+- IAP SSH access
+- Cloud deployment troubleshooting
+
+## 16. Future Improvements
+
+- Complete and verify the automated GitHub Actions deployment.
+- Add automated deployment rollback.
+- Improve centralized log monitoring.
+- Add additional alert rules.
+- Implement HTTPS and domain configuration.
+- Expand monitoring dashboards.
+- Add automated infrastructure testing.
+
+## 17. Repository
+
+GitHub: https://github.com/nischiashok/ai-cloud-operations-platform
+
+## Author
+
+Nishchitha
+
+Cloud Engineering | GCP | Terraform | Docker | CI/CD | Monitoring
